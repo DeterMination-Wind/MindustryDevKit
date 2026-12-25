@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.java-build/
+build/
+java/build/
+tests/runs/
+*.jar
+*.class
+*.log
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+# tests/evidence/ 作为可复核证据保留（checksums.sha256 需要引用 raw/logs 等原始文件）
+logic/reports/

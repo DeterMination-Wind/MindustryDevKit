@@ -1,0 +1,16 @@
+{
+  "name": "DaggerArena",
+  "gameJar": "${MINDUSTRY_JAR}",
+  "javaHome": "${JAVA_HOME}",
+  "mlogCli": "${MLOG_CLI}",
+  "paths": {
+    "mapBase": "map/dist/dagger_arena_base.msav",
+    "mapManifest": "map/dist/manifest.json",
+    "floorMask": "map/dist/floor_mask.txt",
+    "mlogDir": "logic/mlog",
+    "candidate": "logic/dist/dagger_arena_candidate.msav",
+    "evidence": "tests/evidence",
+    "release": "release",
+    "docs": "docs"
+  }
+}

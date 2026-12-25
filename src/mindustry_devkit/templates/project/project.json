@@ -1,0 +1,22 @@
+{
+  "name": "{{PROJECT_NAME}}",
+  "gameJar": "${MINDUSTRY_JAR}",
+  "javaHome": "${JAVA_HOME}",
+  "mlogCli": "${MLOG_CLI}",
+  "paths": {
+    "mapBase": "map/dist/base.msav",
+    "mapManifest": "map/dist/manifest.json",
+    "floorMask": "map/dist/floor_mask.txt",
+    "mlogDir": "logic/mlog",
+    "candidate": "logic/dist/candidate.msav",
+    "evidence": "tests/evidence",
+    "release": "release",
+    "docs": "docs"
+  },
+  "harness": {
+    "width": 1280,
+    "height": 720,
+    "fpscap": 60,
+    "auditZoom": 3.0
+  }
+}
