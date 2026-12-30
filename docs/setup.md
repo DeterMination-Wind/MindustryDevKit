@@ -1,3 +1,5 @@
+> **中文** | [English](en/setup.md)
+
 # 环境准备：MlogCli 与游戏文件路径
 
 MindustryDevKit **不捆绑 MlogCli，也不捆绑 Mindustry 游戏 jar**。首次使用这套工具（尤其是 AI agent 执行任务）时，请先按本文准备外部依赖并配置路径。不要在源码、模板或提交的文档里写死本机路径；统一使用环境变量或项目 `project.json` 占位符。

@@ -1,3 +1,5 @@
+> **中文** | [English](en/architecture.md)
+
 # 架构
 
 MindustryDevKit 分三层：**Python 工具箱**、**Java 通用运行时脚手架**、**项目适配器**。

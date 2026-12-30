@@ -1,3 +1,5 @@
+> **中文** | [English](en/migration-from-dagger-arena.md)
+
 # 从 Dagger Arena 迁移映射
 
 MindustryDevKit 的代码来源是 Dagger Arena（独立的 `<workspace>/dagger_arena` checkout，按实际路径替换）的最终制作过程。下表说明每个自造件去了哪里、哪些被通用化。

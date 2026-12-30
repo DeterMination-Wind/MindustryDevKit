@@ -1,3 +1,5 @@
+> **中文** | [English](en/workflow.md)
+
 # 工作流（推荐顺序）
 
 ## 0. 环境准备（首次 / AI agent 必做）

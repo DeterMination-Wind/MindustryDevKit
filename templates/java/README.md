@@ -1,3 +1,5 @@
+> **中文** | [English](README.en.md)
+
 # Stage 参考模板（从 Dagger Arena 验证版本抽取）
 
 这些类经过官方 Mindustry 8 build 160.8 的真实多人/桌面运行验证，但**不是完全通用的开箱类**；

@@ -1,3 +1,5 @@
+> **中文** | [English](README.en.md)
+
 # Dagger Arena 适配映射（示例）
 
 这个目录记录 Dagger Arena（一个独立的 `<workspace>/dagger_arena` checkout，请按实际路径替换）

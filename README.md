@@ -1,3 +1,5 @@
+> **中文** | [English](README.en.md)
+
 # MindustryDevKit - reusable Mindustry real-runtime scaffolding
 
 MindustryDevKit 是从 Dagger Arena 地图制作过程中抽离出来的**通用自造脚手架**，不包含 MlogCli 本体；它只保留外部 MlogCli 的并行验证适配器。目标是让后续的 Mindustry 地图 / 逻辑 / 数据补丁 / Mod 项目能直接复用：
