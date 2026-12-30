@@ -1,104 +1,106 @@
 > [中文](README.md) | **English**
 
-# MindustryDevKit - Reusable Mindustry Real-Runtime Scaffolding
+# MindustryDevKit
 
-MindustryDevKit is a **general-purpose reusable scaffolding toolkit** extracted from the development of the Dagger Arena map. It does not bundle MlogCli itself; instead, it provides a parallel verification adapter for an external MlogCli installation. Its goal is to let future Mindustry map, logic, data patch, and mod projects directly reuse:
+**MindustryDevKit** is a **real-runtime development and verification toolkit** for Mindustry map, logic (mlog), DataPatch, and mod creators. Running directly against the official `Mindustry.jar`, it replaces guesswork with real-engine checks, automated multi-client tests, and reproducible release evidence.
 
-- **Real-engine verification**: Loading maps with the official Mindustry jar via `SaveIO`, headless bootstrap, `LogicBuild` injection, `DataPatch` embedding, and fresh-JVM assertion reports.
-- **Multi-process real-client testing**: Host + multiple remote client JVMs, scenario TSV files, pin/ack protocol, and screenshot + marker JSON capture.
-- **Pixel/screenshot audit toolbox**: Cropping, montages/contact sheets, connected components, mask dilation/erosion, image statistics, and world↔screen coordinate conversion.
-- **Exact DDA geometry**: Tile-by-tile grid raycasting, visibility cone pixel oracle, light holes, and worst-case executed instruction count estimation.
-- **Evidence engineering**: `logs`/`raw`/`audit`/`montage` directory layout, command logging, SHA-256 checksums, `results.json`, release manifest reference verification, and screenshot index packaging.
-- **Windows build scripts & project templates**: One-command project scaffolding via `mindustry-devkit init` (templates are bundled as Python package data and work after `pip install`).
+## What You Can Do
 
-## Directory Structure
+- **Real-engine verification**: Load maps through the official `Mindustry.jar` (`SaveIO` and `LogicBuild`) for headless map inspection, mlog injection, DataPatch embedding, and fresh-JVM assertion reports.
+- **Multi-client testing**: Launch a local host and multiple client JVMs together with scenario TSV files and a pin/ack protocol to capture synchronized screenshots and marker states.
+- **Pixel & screenshot auditing**: Crop frames, build labeled contact sheets (montages), run connected-component analysis and mask dilation/erosion, compute image stats, and project between world and screen coordinates.
+- **Exact DDA geometry & instruction budgets**: Run tile-by-tile DDA raycasting, compute visibility-cone pixel oracles and light holes, and estimate worst-case executed instruction counts per processor.
+- **Automated evidence & release checks**: Manage `logs`/`raw`/`audit`/`montage` workspaces, log commands, generate and verify SHA-256 checksums, stage screenshot indexes, and validate release manifests.
+- **One-command project scaffolding**: Bootstrap a clean project layout with `mindustry-devkit init`, complete with config templates and build scripts.
 
-```text
-MindustryDevKit/
-  src/mindustry_devkit/          Python toolbox (stdlib + optional numpy/Pillow/scipy)
-    evidence.py              Evidence workspace, run/logs, commands, checksums, results
-    harness.py               javac compilation, scenario TSV, process management, MultiClientRunner
-    mlog_verify.py           Parallel verify adapter for external MlogCli
-    dda.py                   Exact DDA raycast + visibility polygon + light hole
-    worst_path.py            Worst-case executed instruction budget estimation from DDA cell count & configurable overheads
-    pixels.py                Image stats, cropping, connected components, masks, contact sheets
-    release.py               Artifact pinning, screenshot indexing, manifest reference verification
-    cli.py                   CLI entry point `python -m mindustry_devkit`
-    templates/project/       Project template used by `mindustry-devkit init` (package data)
-  java/src/mindustrydevkit/      General-purpose Java scaffolding (compile-verified)
-    GameBootstrap.java       Headless official-engine bootstrap
-    Json.java / Args.java    Zero-dependency JSON serializer and argument parser
-    MapInspector.java        General .msav inspection for rules/blocks/cores/processors
-    LogicInjector.java       General manifest→mlog injection + memory-cell linking + patch embedding
-    ProbeBase.java           Assertion/report base class + tickAllLogic/findProcessorByTag
-    ProbeExample.java        Minimal runnable headless probe example
-  java/build.ps1             Compiles the Java scaffolding
-  templates/java/            Adaptable reference implementations for multi-client/desktop capture/fire stages
-  docs/                      Architecture, workflow, adapters, setup guide (setup.md), migration notes (English in docs/en/)
-  tests/                     Python unit tests
-  examples/dagger_arena_adapter/  Dagger Arena adapter mapping, sample project.json, and DDA smoke script
-```
+## Prerequisites & Setup
 
-## First-Time Use / AI Agent Environment Setup (Important)
+MindustryDevKit **does not bundle the game jar or MlogCli**. Before you get started, prepare the following dependencies:
 
-This repository **does not bundle MlogCli or the game jar**. Before using these tools (especially for AI agents), complete the following steps:
-
-1. Verify Java 17+ is installed, obtain the official `Mindustry.jar` (Mindustry 8 build 160.x), and configure `MINDUSTRY_JAR`.
-2. Download or build external **MlogCli** (<https://github.com/DeterMination-Wind/MlogCli>), then run:
+1. **Core runtime**: Install **Java 17+** and **Python 3.10+**, and have the official `Mindustry.jar` ready (Mindustry 8 build 160.x; verified on 160.8).
+2. **Set environment variables** (or fill in the paths in your project's `project.json`):
+   ```powershell
+   $env:MINDUSTRY_JAR = "C:\path\to\Mindustry.jar"
+   $env:JAVA_HOME = "C:\Program Files\Java\jdk-17"
+   ```
+3. **Set up external MlogCli** (required for parallel `verify-mlog` checks): Download a release or build [MlogCli](https://github.com/DeterMination-Wind/MlogCli) from source, then configure and verify its game path:
    ```powershell
    $env:MLOG_CLI = "C:\path\to\MlogCli\bin\mlog.cmd"
    & $env:MLOG_CLI config --game-jar "$env:MINDUSTRY_JAR" --declare vanilla
    & $env:MLOG_CLI probe
    ```
-   `--declare vanilla` declares compatibility for unrecognized clients; without a declaration, MlogCli may fail with `game.declaration`, and `verify-mlog` cannot bypass this even when passing `--game-jar` explicitly. The configuration is saved to `~/.mlogcli/config.yaml`.
-3. The template `project.json` already includes the `${MLOG_CLI}` placeholder, which expands automatically when the `MLOG_CLI` environment variable is set; alternatively, you can write the actual path directly in `project.json`.
-4. Verify with `python -m mindustry_devkit verify-mlog --project project.json ...` (see the AI pre-flight checklist in [`docs/en/setup.md`](docs/en/setup.md)).
+   > On first-time setup, include `--declare vanilla` (or `custom` / `unsure` for modified clients). MlogCli saves this to `~/.mlogcli/config.yaml`; without it, `verify-mlog` will fail with a `game.declaration` error.
 
-## Quick Start (Source Checkout)
+For full setup instructions and troubleshooting, see [`docs/en/setup.md`](docs/en/setup.md).
 
-> The scaffolding makes no assumptions about where the game or MlogCli is installed. The commands below use `$Repo` for this repository directory and `$GameJar` for the official `Mindustry.jar`. You can also set the `MINDUSTRY_JAR`, `JAVA_HOME`, and `MLOG_CLI` environment variables upfront, which the `project.json` template reads directly.
+## Installation
+
+Install from source (recommended—lets you run `mindustry-devkit` from any directory):
 
 ```powershell
-# 0) Run from the MindustryDevKit repository root
+python -m pip install -e .
+```
+
+Or build and install a wheel:
+
+```powershell
+python -m pip wheel --no-deps --no-build-isolation -w wheelhouse .
+```
+
+To run directly from a source checkout without installing, simply point `PYTHONPATH` to this repository's `src` directory.
+
+## Quick Start
+
+### 1. Try the Smoke Demo (No Game Jar Required)
+
+To quickly see exact DDA raycasting and worst-case instruction budget analysis in action:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+python examples\dagger_arena_adapter\smoke_demo.py
+```
+
+### 2. Initialize and Verify Your Own Project
+
+The steps below walk through creating a new project, compiling the Java tools, and running basic checks from the repository root:
+
+```powershell
+# 0) Set paths from the MindustryDevKit repository root
 $Repo = (Get-Location).Path
 $GameJar = $env:MINDUSTRY_JAR
 $env:PYTHONPATH = Join-Path $Repo "src"
 
-# 1) Generate a project skeleton (creates project.json / docs / AGENTS / scripts; no map or logic files)
+# 1) Create a new project skeleton (project.json, docs, and build scripts)
 python -m mindustry_devkit init .\MyNewMap --name MyNewMap
 Set-Location .\MyNewMap
 
-# 2) Compile DevKit's general-purpose Java scaffolding
+# 2) Compile MindustryDevKit's Java tools
 powershell -ExecutionPolicy Bypass -File (Join-Path $Repo "java\build.ps1")
 
-# 3-6) The commands below operate on a project that already has a map and logic; first follow docs/en/workflow.md
-#      to generate map\dist\base.msav, map\dist\manifest.json, map\dist\floor_mask.txt, and logic\mlog\
+# The following steps apply once your project has map\dist\base.msav, manifest.json,
+# floor_mask.txt, and logic\mlog\ (see docs/en/workflow.md for the full workflow)
 $ScaffoldClasses = Join-Path $Repo "java\build\classes"
 
-# 3) Inspect any .msav
+# 3) Inspect a .msav map (rules, blocks, cores, processors, memory cells)
 java "-Dfile.encoding=UTF-8" -cp "$ScaffoldClasses;$GameJar" `
   mindustrydevkit.MapInspector --map .\map\dist\base.msav --out .\reports\inspect.json
 
-# 4) Minimal headless probe
+# 4) Run a minimal headless probe to confirm the map loads cleanly
 java "-Dfile.encoding=UTF-8" -cp "$ScaffoldClasses;$GameJar" `
   mindustrydevkit.ProbeExample --map .\map\dist\base.msav --out .\reports\probe.json
 
-# 5) Parallel MlogCli verification (using external MlogCli and paths configured in project.json)
+# 5) Verify all mlog programs in parallel with external MlogCli
 python -m mindustry_devkit verify-mlog --project project.json `
   --manifest .\map\dist\manifest.json --mlog-dir .\logic\mlog `
   --verify-dir .\reports\verify --report .\reports\verify.json
 
-# 6) Worst-case executed instruction count estimation
+# 6) Estimate worst-case executed instruction count and frame-budget margin
 python -m mindustry_devkit worst-path --floor-mask .\map\dist\floor_mask.txt --out .\reports\worst_path.json
 ```
 
-Minimal Python smoke example (no game jar required):
+## Python API Example
 
-```powershell
-python (Join-Path $Repo "examples\dagger_arena_adapter\smoke_demo.py")
-```
-
-## Python Usage Example
+In addition to the CLI, you can call `mindustry_devkit` directly from your own build or test scripts:
 
 ```python
 from pathlib import Path
@@ -107,13 +109,16 @@ from mindustry_devkit.evidence import EvidenceWorkspace, java_cmd
 from mindustry_devkit.release import verify_release
 
 project = ProjectConfig.load("project.json")
-game_jar = project.game_jar  # from project.json or MINDUSTRY_JAR
-assert game_jar and game_jar.exists(), "set MINDUSTRY_JAR or fill project.json gameJar"
+game_jar = project.game_jar  # reads from project.json or MINDUSTRY_JAR
+assert game_jar and game_jar.exists(), "set MINDUSTRY_JAR or fill gameJar in project.json"
 
 ws = EvidenceWorkspace(Path("my_project"), "evidence")
 classpath = [str(Path("java/classes")), str(game_jar)]
-rc, log = ws.run(java_cmd("mindustrydevkit.ProbeExample", classpath, ["--map", "map/dist/base.msav"]),
-                 log_name="probe.log", timeout=120)
+rc, log = ws.run(
+    java_cmd("mindustrydevkit.ProbeExample", classpath, ["--map", "map/dist/base.msav"]),
+    log_name="probe.log",
+    timeout=120,
+)
 ws.write_results({"schema": "my-acceptance/1", "probeExit": rc})
 ws.write_checksums()
 print(verify_release(".", "release/manifest.json", "tests/evidence/checksums.sha256"))
@@ -123,39 +128,48 @@ print(verify_release(".", "release/manifest.json", "tests/evidence/checksums.sha
 
 | Variable | Purpose |
 |---|---|
-| `MINDUSTRY_JAR` | Path to official `Mindustry.jar`; the template `project.json` reads `${MINDUSTRY_JAR}` directly |
-| `MINDUSTRY_GAME_JAR` | Compatibility fallback for `build.ps1` / `ProjectConfig.game_jar`; not expanded directly by the template `project.json` |
-| `JAVA_HOME` | JDK path (`java/build.ps1`, `find_java`, and `verify-mlog` resolve `java` automatically; can also be set via `javaHome` in `project.json`) |
-| `MLOG_CLI` | Path to external `MlogCli`'s `mlog.cmd` or `MlogCli.jar` |
-| `MINDUSTRY_DEVKIT_HOME` | Source checkout root directory (used when running from another directory or explicitly overriding `init` template lookup; installed packages use bundled templates automatically) |
-| `MINDUSTRY_DEVKIT_FONT` / `MINDUSTRY_DEVKIT_FONT_BOLD` | Font file overrides used when generating contact sheets/montages |
+| `MINDUSTRY_JAR` | Path to official `Mindustry.jar`; new `project.json` templates expand `${MINDUSTRY_JAR}` automatically |
+| `MINDUSTRY_GAME_JAR` | Compatibility fallback for `build.ps1` and `ProjectConfig.game_jar` (not expanded directly in template `project.json`) |
+| `JAVA_HOME` | JDK directory used to locate `java` / `javac` (can also be set via `javaHome` in `project.json`) |
+| `MLOG_CLI` | Path to external `MlogCli`'s `mlog.cmd` / `mlog` or `MlogCli.jar` |
+| `MINDUSTRY_DEVKIT_HOME` | Path to this repository root when running from source or overriding template lookup |
+| `MINDUSTRY_DEVKIT_FONT` / `MINDUSTRY_DEVKIT_FONT_BOLD` | Custom font files used when rendering contact sheets/montages |
 
-## Installing / Packaging from Source
+## Project Layout & Documentation
 
-```powershell
-python -m pip install -e .
-# Or build a wheel and install
-python -m pip wheel --no-deps --no-build-isolation -w wheelhouse .
+```text
+MindustryDevKit/
+  src/mindustry_devkit/          Python toolbox & CLI (evidence / harness / mlog_verify / dda / worst_path / pixels / release)
+  java/src/mindustrydevkit/      Reusable Java tools (GameBootstrap / MapInspector / LogicInjector / ProbeBase / ProbeExample)
+  java/build.ps1                 Build script for the Java tools
+  templates/java/                Reference templates for multi-client, desktop capture, and weapon tests
+  examples/dagger_arena_adapter/ Real-world adapter example, sample project.json, and DDA smoke demo
+  docs/                          Full documentation (English in docs/en/)
+  tests/                         Python unit tests
 ```
 
-Once installed, you can run `mindustry-devkit init ...` directly; templates are bundled as package data.
+Recommended reading order:
 
-## Testing
+- [Environment Setup (`docs/en/setup.md`)](docs/en/setup.md) — Configure Java, `Mindustry.jar`, and external MlogCli
+- [Recommended Workflow (`docs/en/workflow.md`)](docs/en/workflow.md) — End-to-end guide from project init to release verification + CLI quick reference
+- [Architecture (`docs/en/architecture.md`)](docs/en/architecture.md) — Python/Java module responsibilities and the evidence pipeline
+- [Adapter Guide (`docs/en/adapters.md`)](docs/en/adapters.md) — What works out of the box vs. what to customize per project
+- [Stage Reference Templates (`templates/java/README.en.md`)](templates/java/README.en.md) — Adapting multi-client and desktop capture templates
+- [Real-World Adapter Example (`examples/dagger_arena_adapter/README.en.md`)](examples/dagger_arena_adapter/README.en.md) & [Migration Notes (`docs/en/migration-from-dagger-arena.md`)](docs/en/migration-from-dagger-arena.md)
+
+## Testing & Compatibility
+
+Run the unit test suite:
 
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
 python -m unittest discover -s tests -v
 ```
 
-## Design Boundaries
-
-- **Does not bundle MlogCli**: `mlog_verify.py` only invokes an external `MlogCli.jar` / `mlog.cmd`.
-- **Not coupled to Dagger Arena**: `dda.py`, `pixels.py`, `evidence.py`, and `release.py` contain no hardcoded project names, map dimensions, interval counts, or marker IDs.
-- **Project-specific adapters** stay in their respective projects: e.g., Dagger Arena's fog/HUD marker IDs, CN/EN button rectangles, and weapon DataPatch assertions—see `examples/dagger_arena_adapter/`.
-- **Real-runtime first**: `MapInspector`, `LogicInjector`, and `ProbeBase` use the official `SaveIO` and `LogicBuild` directly rather than a simulator.
-- **Version boundary**: The Java scaffolding is compiled against official Mindustry 8 build 160.x (verified on 160.8); recompile and run probes after upgrading game versions. `templates/java/stage/` contains reference implementations adapted from Dagger Arena—replace marker IDs and scenario constants for your project.
-- **Pixel dependencies**: Core `pixels` functions require `numpy + Pillow`; `connected_components`, `dilate_mask`, and `erode_mask` prefer SciPy and fall back to built-in NumPy implementations when SciPy is absent (instead of silently returning incorrect results).
+- **Game version**: The Java tools target official **Mindustry 8 build 160.x** (verified on 160.8). Re-run `java/build.ps1` and verify with a probe after upgrading your game jar.
+- **Optional dependencies**: Most Python modules use only the standard library; image auditing (`pixels`) requires `numpy` and `Pillow` (`scipy` is optional and accelerates connected components, dilation, and erosion, with a built-in NumPy fallback when absent).
+- **External tools**: MlogCli is obtained and configured separately; this toolkit invokes it via CLI.
 
 ## License
 
-The code in this repository is licensed under the **MIT License**—see [`LICENSE`](LICENSE). External dependencies are not distributed with this repository: MlogCli is GPL-3.0, and the Mindustry game and its jar follow their respective licenses; this project only invokes user-supplied official or external tools as separate processes or on the classpath.
+This repository is licensed under the **MIT License**—see [`LICENSE`](LICENSE). External tools are not distributed with this repository: MlogCli is licensed under GPL-3.0, and Mindustry and its jar follow their respective licenses.
